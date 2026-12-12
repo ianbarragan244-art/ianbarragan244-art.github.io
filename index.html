@@ -97,7 +97,7 @@ const SECTIONS = [{"plat": "Instagram", "icon": "<svg fill=\"#E4405F\" role=\"im
 const COMBOS = [{"name": "Combo Impulso Instagram", "desc": "500 seguidores + 500 likes + 5,000 vistas en Reels", "antes": 182, "precio": 99}, {"name": "Combo Arranque TikTok", "desc": "500 seguidores + 500 likes + 5,000 vistas", "antes": 188, "precio": 99}, {"name": "Combo Página de negocio", "desc": "1,000 seguidores de Facebook + 500 likes", "antes": 82, "precio": 65}, {"name": "Combo Total redes", "desc": "1,000 seguidores Instagram + 1,000 TikTok + 1,000 Facebook", "antes": 175, "precio": 129}];
 const $ = id => document.getElementById(id);
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-');
-$('chips').innerHTML = SECTIONS.map(s => `<a href="#${slug(s.plat)}">${s.icon} ${s.plat}</a>`).join('') + '<a href="#combos">🎁 Combos</a>';
+$('chips').innerHTML = SECTIONS.map(s => `<a href="#${slug(s.plat)}">${s.icon} ${s.plat}</a>`).join('') + '<a href="#combos">🎁 Combos</a><a href="/streaming.html">📺 Streaming</a>';
 let html = '';
 for(const sec of SECTIONS){
   html += `<section id="${slug(sec.plat)}"><div class="plat"><span class="ic">${sec.icon}</span>${sec.plat}</div>`;
