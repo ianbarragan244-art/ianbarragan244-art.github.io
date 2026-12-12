@@ -48,6 +48,16 @@ footer a{color:#5566e8;font-weight:700;text-decoration:none}
 .sheet a.fb{background:#1877F2}
 .sheet a svg{width:22px;height:22px;fill:#fff}
 .sheet .close{background:none;border:0;color:#8b97b5;font-size:15px;font-weight:700;margin-top:14px;cursor:pointer}
+.cartbtn{display:none;position:fixed;right:16px;bottom:16px;background:#5566e8;color:#fff;border:0;border-radius:999px;padding:15px 22px;font-weight:800;font-size:16px;box-shadow:0 10px 26px rgba(60,80,200,.4);cursor:pointer;z-index:25}
+.cartbtn .n{background:#fff;color:#5566e8;border-radius:999px;padding:1px 9px;margin-left:6px}
+.crow{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #eef1fb;text-align:left}
+.crow .info{flex:1}
+.crow .name{font-weight:700;color:#2b3a67;font-size:14px}
+.crow .sub{color:#7a87a8;font-size:13px}
+.crow .ctl{display:flex;align-items:center;gap:7px}
+.crow .ctl button{width:30px;height:30px;border-radius:9px;border:1.5px solid #d9e0f5;background:#f4f6fb;font-weight:900;color:#5566e8;cursor:pointer}
+.sheet .total{display:flex;justify-content:space-between;font-weight:900;color:#2b3a67;font-size:18px;padding:14px 0 4px;border-top:2px solid #eef1fb;margin-top:6px}
+.sheet .send{display:block;width:100%;background:#1e7b3c;color:#fff;border:0;border-radius:14px;padding:16px;font-weight:800;font-size:17px;cursor:pointer;margin-top:12px}
 .msg{display:none;position:fixed;left:14px;right:14px;bottom:16px;background:#1e7b3c;color:#fff;border-radius:14px;padding:14px 16px;font-size:15px;font-weight:600;text-align:center;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 </style>
 </head>
@@ -60,6 +70,18 @@ footer a{color:#5566e8;font-weight:700;text-decoration:none}
 <div class="chips" id="chips"></div>
 <main id="main"></main>
 <div class="msg" id="msg"></div>
+<button class="cartbtn" id="cartbtn" onclick="abrirCanasta()">🛒 Canasta <span class="n" id="cartn">0</span></button>
+<div class="sheet" id="cartsheet">
+  <div class="box">
+    <h3>🛒 Tu canasta</h3>
+    <p>Revisa tu pedido antes de enviarlo.</p>
+    <div id="cartitems"></div>
+    <div class="total"><span>Total</span><span id="carttotal">$0</span></div>
+    <button class="send" onclick="enviarPedido()">Enviar pedido</button>
+    <button class="close" onclick="cerrarCanasta()">Seguir agregando</button>
+  </div>
+</div>
+
 <div class="sheet" id="sheet">
   <div class="box">
     <h3>✅ Pedido copiado</h3>
@@ -82,7 +104,7 @@ for(const sec of SECTIONS){
   for(const item of sec.items){
     html += `<div class="svc"><h3>${sec.plat} · ${item.label}</h3>`;
     for(const p of item.pkgs){
-      html += `<div class="row"><span class="qty">${p.qty.toLocaleString()} ${item.unit}</span><span class="price">$${p.price}</span><button onclick="pedir('${sec.plat} ${item.label}', ${p.qty}, '${item.unit}', ${p.price})">Pedir</button></div>`;
+      html += `<div class="row"><span class="qty">${p.qty.toLocaleString()} ${item.unit}</span><span class="price">$${p.price}</span><button onclick="agregar('${sec.plat} ${item.label}', ${p.qty}, '${item.unit}', ${p.price})">Agregar</button></div>`;
     }
     html += '</div>';
   }
@@ -90,13 +112,13 @@ for(const sec of SECTIONS){
 }
 html += '<section id="combos"><div class="plat"><span class="ic">🎁</span>Combos con descuento</div>';
 COMBOS.forEach((c,i) => {
-  html += `<div class="combo"><div class="info"><div class="name">${c.name}</div><div class="desc">${c.desc}</div><span class="antes">$${c.antes}</span> <span class="precio">$${c.precio}</span></div><button onclick="pedirCombo(${i})">Pedir</button></div>`;
+  html += `<div class="combo"><div class="info"><div class="name">${c.name}</div><div class="desc">${c.desc}</div><span class="antes">$${c.antes}</span> <span class="precio">$${c.precio}</span></div><button onclick="agregarCombo(${i})">Agregar</button></div>`;
 });
 html += `</section>
 <div class="steps">
   <h3>Cómo pedir</h3>
-  <p>1️⃣ Elige tu paquete y toca <b>Pedir</b>.</p>
-  <p>2️⃣ Se copia tu pedido y se abre nuestro Instagram <b>@san.shopppp</b>: pégalo y agrega tu usuario o enlace.</p>
+  <p>1️⃣ Elige tus paquetes y agrégalos a tu <b>canasta</b> 🛒.</p>
+  <p>2️⃣ Toca la canasta, revisa tu pedido y elige enviarlo por <b>Instagram</b> o <b>Facebook</b>: se copia y solo lo pegas en el chat con tu usuario o enlace.</p>
   <p>3️⃣ Pagas en efectivo en <b>OXXO, Kiosko o Farmacia</b> y te hacemos el encargo.</p>
   <p>🔒 Nunca te pedimos tu contraseña, solo tu usuario o enlace. Tu cuenta debe estar en público.</p>
 </div>
@@ -104,13 +126,46 @@ html += `</section>
 $('main').innerHTML = html + '<footer>SANSHOP · <a href="https://www.instagram.com/san.shopppp" target="_blank">@san.shopppp</a> en Instagram</footer>';
 function showMsg(t){ const m=$('msg'); m.textContent=t; m.style.display='block'; setTimeout(()=>m.style.display='none', 3500); }
 function copyOrder(text){ if(navigator.clipboard) navigator.clipboard.writeText(text).catch(()=>{}); }
-function pedir(servicio, qty, unit, precio){
-  copyOrder(`Hola SANSHOP, quiero pedir:\n${qty.toLocaleString()} ${unit} de ${servicio} por $${precio} MXN\nPago en OXXO\nMi usuario/enlace es: `);
-  $('sheet').style.display = 'block';
+const cart = {};
+function agregar(servicio, qty, unit, precio){
+  const key = servicio + '|' + qty;
+  if(!cart[key]) cart[key] = {name: qty.toLocaleString() + ' ' + unit + ' de ' + servicio, price: precio, count: 0};
+  cart[key].count++;
+  renderCart();
+  showMsg('Agregado a tu canasta 🛒');
 }
-function pedirCombo(i){
+function agregarCombo(i){
   const c = COMBOS[i];
-  copyOrder(`Hola SANSHOP, quiero el ${c.name} (${c.desc}) por $${c.precio} MXN. Pago en OXXO. Mi usuario/enlace es: `);
+  const key = 'combo|' + i;
+  if(!cart[key]) cart[key] = {name: c.name + ' (' + c.desc + ')', price: c.precio, count: 0};
+  cart[key].count++;
+  renderCart();
+  showMsg('Combo agregado a tu canasta 🛒');
+}
+function cambiar(key, d){
+  cart[key].count += d;
+  if(cart[key].count <= 0) delete cart[key];
+  renderCart();
+}
+function renderCart(){
+  const items = Object.entries(cart);
+  const n = items.reduce((a,[,v]) => a + v.count, 0);
+  $('cartbtn').style.display = n ? 'block' : 'none';
+  $('cartn').textContent = n;
+  $('cartitems').innerHTML = items.length ? items.map(([key,v]) =>
+    `<div class="crow"><div class="info"><div class="name">${v.name}</div><div class="sub">$${v.price} c/u · $${v.price * v.count}</div></div><div class="ctl"><button onclick="cambiar('${key}',-1)">−</button><b>${v.count}</b><button onclick="cambiar('${key}',1)">+</button></div></div>`).join('')
+    : '<p>Tu canasta está vacía.</p>';
+  $('carttotal').textContent = '$' + items.reduce((a,[,v]) => a + v.price * v.count, 0).toLocaleString();
+}
+function abrirCanasta(){ renderCart(); $('cartsheet').style.display = 'block'; }
+function cerrarCanasta(){ $('cartsheet').style.display = 'none'; }
+function enviarPedido(){
+  const items = Object.values(cart);
+  if(!items.length) return;
+  const total = items.reduce((a,v) => a + v.price * v.count, 0);
+  const lines = items.map(v => `• ${v.name} x${v.count} — $${v.price * v.count}`).join('\n');
+  copyOrder(`Hola SANSHOP, quiero pedir:\n${lines}\nTotal: $${total} MXN\nPago en OXXO\nMi usuario/enlace es: `);
+  cerrarCanasta();
   $('sheet').style.display = 'block';
 }
 function cerrar(){ $('sheet').style.display = 'none'; }
@@ -121,6 +176,7 @@ function abrirMessenger(e){
   setTimeout(() => { if(!document.hidden && Date.now() - t < 2500) window.location = 'https://m.me/61579309535136'; }, 1200);
 }
 $('sheet').addEventListener('click', e => { if(e.target.id === 'sheet') cerrar(); });
+$('cartsheet').addEventListener('click', e => { if(e.target.id === 'cartsheet') cerrarCanasta(); });
 </script>
 </body>
 </html>
